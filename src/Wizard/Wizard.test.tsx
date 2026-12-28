@@ -184,6 +184,22 @@ describe('Wizard', () => {
     expect(screen.getByText('1/1')).toBeInTheDocument()
   })
 
+  it.each([
+    { labels: { next: undefined }, step: 0, name: 'Next' },
+    { labels: { prev: undefined }, step: 1, name: 'Back' },
+    { labels: { finish: undefined }, step: 2, name: 'Finish' },
+    { labels: { close: undefined }, step: 0, name: 'Close' },
+  ])('keeps the $name button name when its label is undefined', ({ labels, step, name }) => {
+    renderTour({ labels, step })
+    expect(button(name)).toBeInTheDocument()
+  })
+
+  it('uses the default counter alongside custom labels when counter is undefined', () => {
+    renderTour({ step: 1, labels: { counter: undefined, next: 'Continue' } })
+    expect(screen.getByText('2 of 3')).toBeInTheDocument()
+    expect(button('Continue')).toBeInTheDocument()
+  })
+
   it('scrolls the target into view, found by selector or by ref', async () => {
     const ref = createRef<HTMLDivElement>()
     const user = userEvent.setup()

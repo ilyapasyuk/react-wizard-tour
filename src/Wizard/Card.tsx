@@ -53,10 +53,16 @@ export function Card({
   const descriptionId = useId()
   const isFirst = index === 0
   const isLast = index === total - 1
-  const text = { ...DEFAULT_LABELS, ...labels }
+  const {
+    prev = DEFAULT_LABELS.prev,
+    next = DEFAULT_LABELS.next,
+    finish = DEFAULT_LABELS.finish,
+    close = DEFAULT_LABELS.close,
+    counter = DEFAULT_LABELS.counter,
+  } = labels ?? {}
   const primary = isLast
-    ? { label: text.finish, run: () => onClose('finish') }
-    : { label: text.next, run: () => onNavigate(index + 1) }
+    ? { label: finish, run: () => onClose('finish') }
+    : { label: next, run: () => onNavigate(index + 1) }
 
   const target = useTarget(step, scrollToTarget)
   const moving = useMoving(index)
@@ -89,8 +95,8 @@ export function Card({
           <div className="Wizard__ProgressFill" style={{ scale: `${(index + 1) / total} 1` }} />
         </div>
         <div className="Wizard__Header">
-          <span className="Wizard__Counter">{text.counter(index + 1, total)}</span>
-          <CloseButton label={text.close} onClick={() => onClose('close')} />
+          <span className="Wizard__Counter">{counter(index + 1, total)}</span>
+          <CloseButton label={close} onClick={() => onClose('close')} />
         </div>
         {/* A new key per step replays the content transition; the footer keeps focus. */}
         <div key={`body-${index}`} className="Wizard__Body">
@@ -106,7 +112,7 @@ export function Card({
         <div className="Wizard__Footer">
           {!isFirst && (
             <button type="button" className="Wizard__Button" onClick={() => onNavigate(index - 1)}>
-              {text.prev}
+              {prev}
             </button>
           )}
           <button
