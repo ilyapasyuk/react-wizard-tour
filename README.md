@@ -63,6 +63,19 @@ const [open, setOpen] = useState(false)
 
 `onOpenChange(false, reason)` reports why the tour closed: `'close'`, `'escape'` or `'finish'`. Use `'finish'` to remember that the user completed it.
 
+### Show a tour only once
+
+Pass `storageKey` to remember completion in `localStorage` when the user finishes or dismisses the tour, so it stays closed on future visits:
+
+```tsx
+import { Wizard, resetTour } from 'react-onboarding'
+
+<Wizard steps={steps} storageKey="dashboard-tour" />
+
+// Later, e.g. from a "Replay tour" setting:
+resetTour('dashboard-tour')
+```
+
 ## Props
 
 | Prop             | Type                                            | Default |
@@ -77,6 +90,7 @@ const [open, setOpen] = useState(false)
 | `labels`         | `{ prev, next, finish, close, counter }`        | English |
 | `spotlight`      | `boolean` — dim the page and outline the target | `true`  |
 | `scrollToTarget` | `boolean` — scroll each target into view        | `true`  |
+| `storageKey`     | `string` — `localStorage` key to show tour once |         |
 | `className`      | `string` — added to the card                    |         |
 
 ### `WizardStep`

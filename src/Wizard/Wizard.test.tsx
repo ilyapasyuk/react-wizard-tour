@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { createRef, useState } from 'react'
 import { vi } from 'vitest'
 
-import { Wizard, type WizardProps, type WizardStep } from '.'
+import { resetTour, Wizard, type WizardProps, type WizardStep } from '.'
 
 const steps: WizardStep[] = [
   { target: '#one', title: 'First', description: 'First description' },
@@ -294,6 +294,117 @@ describe('Wizard', () => {
   it('keeps working after the target list changes length', () => {
     const { rerender } = renderTour({ defaultStep: 2 })
     act(() => rerender(<Wizard steps={steps.slice(0, 1)} defaultStep={2} />))
+    expect(dialog()).toHaveAccessibleName('First')
+  })
+})
+
+describe('Wizard persistence', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('does not open again after finishing when storageKey is set', async () => {
+    const { user, unmount } = renderTour({ storageKey: 'onboarding', defaultStep: 2 })
+    await user.click(button('Finish'))
+    expect(dialog()).not.toBeInTheDocument()
+    expect(localStorage.getItem('onboarding')).toBe('finish')
+    unmount()
+
+    renderTour({ storageKey: 'onboarding' })
+    expect(dialog()).not.toBeInTheDocument()
+  })
+
+  it.each([
+    {
+      name: 'close button',
+      dismiss: (user: ReturnType<typeof userEvent.setup>) => user.click(button('Close')),
+      reason: 'close',
+    },
+    {
+      name: 'Escape key',
+      dismiss: (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}'),
+      reason: 'escape',
+    },
+  ])('does not open again after skipping via $name', async ({ dismiss, reason }) => {
+    const { user, unmount } = renderTour({ storageKey: 'onboarding' })
+    await dismiss(user)
+    expect(dialog()).not.toBeInTheDocument()
+    expect(localStorage.getItem('onboarding')).toBe(reason)
+    unmount()
+
+    renderTour({ storageKey: 'onboarding' })
+    expect(dialog()).not.toBeInTheDocument()
+  })
+
+  it('opens again after resetTour clears the saved state', async () => {
+    const { user, unmount } = renderTour({ storageKey: 'onboarding', defaultStep: 2 })
+    await user.click(button('Finish'))
+    unmount()
+
+    const { unmount: unmountCheck } = renderTour({ storageKey: 'onboarding' })
+    expect(dialog()).not.toBeInTheDocument()
+    unmountCheck()
+
+    resetTour('onboarding')
+    renderTour({ storageKey: 'onboarding' })
+    expect(dialog()).toHaveAccessibleName('First')
+  })
+
+  it('handles blocked localStorage without throwing', async () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'localStorage')
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('Access denied', 'SecurityError')
+      },
+    })
+    try {
+      const { user } = renderTour({ storageKey: 'onboarding', defaultStep: 2 })
+      expect(dialog()).toHaveAccessibleName('Third')
+      await user.click(button('Finish'))
+      expect(dialog()).not.toBeInTheDocument()
+      expect(() => resetTour('onboarding')).not.toThrow()
+    } finally {
+      if (original) Object.defineProperty(window, 'localStorage', original)
+    }
+  })
+
+  it('handles localStorage methods throwing in private mode', async () => {
+    const getSpy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError')
+    })
+    const setSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError')
+    })
+    const removeSpy = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError')
+    })
+    try {
+      const { user } = renderTour({ storageKey: 'onboarding' })
+      expect(dialog()).toHaveAccessibleName('First')
+      await user.click(button('Close'))
+      expect(dialog()).not.toBeInTheDocument()
+      expect(() => resetTour('onboarding')).not.toThrow()
+    } finally {
+      getSpy.mockRestore()
+      setSpy.mockRestore()
+      removeSpy.mockRestore()
+    }
+  })
+
+  it('ignores empty storageKey and keeps defaultOpen={false} closed', async () => {
+    const { user } = renderTour({ storageKey: '' })
+    await user.click(button('Close'))
+    expect(localStorage.length).toBe(0)
+    expect(() => resetTour('')).not.toThrow()
+
+    renderTour({ storageKey: 'unused-key', defaultOpen: false })
+    expect(dialog()).not.toBeInTheDocument()
+  })
+
+  it('still opens when controlled open is true even if storageKey is saved', () => {
+    localStorage.setItem('onboarding', 'finish')
+    renderTour({ storageKey: 'onboarding', open: true })
     expect(dialog()).toHaveAccessibleName('First')
   })
 })
