@@ -49,5 +49,7 @@ export interface WizardProps {
   spotlight?: boolean
   /** Scroll the target into view on each step. Default: `true`. */
   scrollToTarget?: boolean
+  /** `localStorage` key used to remember completion and avoid reopening the tour. */
+  storageKey?: string
   className?: string
 }

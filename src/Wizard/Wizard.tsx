@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { Card } from './Card.js'
 import { clampStep } from './steps.js'
+import { isTourCompleted, markTourCompleted } from './storage.js'
 import type { WizardCloseReason, WizardProps } from './types.js'
 
 export function Wizard({
@@ -15,9 +16,10 @@ export function Wizard({
   labels,
   spotlight = true,
   scrollToTarget = true,
+  storageKey,
   className,
 }: WizardProps) {
-  const [openState, setOpenState] = useState(defaultOpen)
+  const [openState, setOpenState] = useState(() => defaultOpen && !isTourCompleted(storageKey))
   const [stepState, setStepState] = useState(defaultStep)
   const open = openProp ?? openState
   const index = clampStep(stepProp ?? stepState, steps.length)
@@ -28,6 +30,7 @@ export function Wizard({
   }
 
   const close = (reason: WizardCloseReason) => {
+    markTourCompleted(storageKey, reason)
     setOpenState(false)
     onOpenChange?.(false, reason)
   }
