@@ -1,6 +1,8 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef, useState } from 'react'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { vi } from 'vitest'
 
 import { Wizard, type WizardProps, type WizardStep } from '.'
@@ -45,6 +47,38 @@ function ControlledTour() {
 
 const dialog = () => screen.queryByRole('dialog')
 const button = (name: string) => screen.getByRole('button', { name })
+
+describe('Wizard SSR', () => {
+  it('renders no tour markup on the server, even when initially open', () => {
+    expect(renderToString(<Wizard steps={steps} />)).toBe('')
+    expect(renderToString(<Wizard steps={steps} open />)).toBe('')
+  })
+
+  it('opens the initial step after hydration without a mismatch', async () => {
+    const page = (
+      <>
+        <button type="button" id="one">
+          one
+        </button>
+        <Wizard steps={steps} />
+      </>
+    )
+    const container = document.createElement('div')
+    document.body.append(container)
+    container.innerHTML = renderToString(page)
+    expect(container.querySelector('[role=dialog]')).toBeNull()
+    const onRecoverableError = vi.fn()
+    const root = hydrateRoot(container, page, { onRecoverableError })
+    try {
+      await act(async () => {})
+      expect(await screen.findByRole('dialog', { name: 'First' })).toBeInTheDocument()
+      expect(onRecoverableError).not.toHaveBeenCalled()
+    } finally {
+      act(() => root.unmount())
+      container.remove()
+    }
+  })
+})
 
 describe('Wizard', () => {
   it('shows the first step as a dialog named by its title', () => {
