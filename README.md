@@ -52,6 +52,26 @@ export function App() {
 }
 ```
 
+### Server rendering (Next.js App Router)
+
+The `Wizard` renders nothing on the server and during initial hydration, then opens on the client if enabled. Use it from a Client Component without disabling SSR:
+
+```tsx
+'use client'
+
+import { Wizard } from 'react-onboarding'
+import 'react-onboarding/style.css'
+
+export default function Page() {
+  return (
+    <>
+      <button id="save">Save</button>
+      <Wizard steps={[{ target: '#save', title: 'Save a draft' }]} />
+    </>
+  )
+}
+```
+
 ### Start the tour from a button
 
 ```tsx
