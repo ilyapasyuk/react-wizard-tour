@@ -1,8 +1,14 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 
 import { Card } from './Card.js'
 import { clampStep } from './steps.js'
 import type { WizardCloseReason, WizardProps } from './types.js'
+
+// React reads the server snapshot on the server and during hydration,
+// then switches to the client snapshot once the page is mounted.
+const subscribe = () => () => undefined
+const getClientSnapshot = () => true
+const getServerSnapshot = () => false
 
 export function Wizard({
   steps,
@@ -22,8 +28,9 @@ export function Wizard({
   const open = openProp ?? openState
   const index = clampStep(stepProp ?? stepState, steps.length)
   const step = steps[index]
+  const mounted = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot)
 
-  if (!open || !step) {
+  if (!mounted || !open || !step) {
     return null
   }
 
