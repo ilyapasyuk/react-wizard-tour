@@ -11,6 +11,8 @@ export type WizardPlacement = 'top' | 'right' | 'bottom' | 'left'
 
 export interface WizardStep {
   target: WizardTarget
+  /** Activating the target advances the tour, or finishes it on the last step. */
+  advanceOn?: 'click'
   title: ReactNode
   description?: ReactNode
   /** Preferred side. The card flips to the opposite side when it does not fit. Default: `right`. */
