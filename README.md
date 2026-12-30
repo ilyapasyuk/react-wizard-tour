@@ -84,9 +84,12 @@ const [open, setOpen] = useState(false)
 | Field         | Type                                                | Default   |
 | ------------- | --------------------------------------------------- | --------- |
 | `target`      | CSS selector or `RefObject<Element>`                | —         |
+| `advanceOn`   | `'click'`                                           |           |
 | `title`       | `ReactNode`                                         | —         |
 | `description` | `ReactNode`                                         |           |
 | `placement`   | `'top' \| 'right' \| 'bottom' \| 'left'`            | `'right'` |
+
+Set `advanceOn: 'click'` to advance when the user clicks the target or activates a native button with Enter or Space. On the last step this finishes the tour. The card's Next or Finish button remains available.
 
 A step whose target is missing or hidden (`display: none`) shows the card in the centre of the viewport.
 

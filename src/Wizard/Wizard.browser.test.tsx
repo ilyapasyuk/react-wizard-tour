@@ -229,3 +229,43 @@ describe('Wizard positioning', () => {
     expectNear(card.top + card.height / 2, 350)
   })
 })
+
+describe('Wizard target activation', () => {
+  it.each(['click', '{Enter}', ' '])(
+    'advances on %j and detaches from the old target',
+    async (key) => {
+      const clicked = vi.fn()
+      const closed = vi.fn()
+      render(
+        <>
+          <button id="target" type="button" onClick={clicked}>
+            New project
+          </button>
+          <button id="save" type="button">
+            Save
+          </button>
+          <Wizard
+            steps={[
+              { target: '#target', title: 'Create', advanceOn: 'click' },
+              { target: '#save', title: 'Save it', advanceOn: 'click' },
+            ]}
+            onOpenChange={closed}
+          />
+        </>,
+      )
+      const target = getTarget()
+      if (key === 'click') await userEvent.click(target)
+      else {
+        target.focus()
+        await userEvent.keyboard(key)
+      }
+      expect(clicked).toHaveBeenCalledOnce()
+      expect(dialog()).toHaveAccessibleName('Save it')
+      await userEvent.click(target)
+      expect(closed).not.toHaveBeenCalled()
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+      expect(closed).toHaveBeenCalledWith(false, 'finish')
+      expect(screen.queryByRole('dialog')).toBeNull()
+    },
+  )
+})

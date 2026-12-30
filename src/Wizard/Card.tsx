@@ -68,6 +68,18 @@ export function Card({
   const moving = useMoving(index)
   const { refs, style, side, connector } = usePosition(step, target, index)
 
+  const advance = primary.run
+  useLayoutEffect(() => {
+    if (!target || step.advanceOn !== 'click') return
+    const onClick = (event: Event) => {
+      // A target such as document.body can contain the card itself.
+      if (event.target instanceof Node && refs.floating.current?.contains(event.target)) return
+      advance()
+    }
+    target.addEventListener('click', onClick)
+    return () => target.removeEventListener('click', onClick)
+  }, [target, step.advanceOn, advance, refs.floating])
+
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape') onClose('escape')
     else if (event.key === 'ArrowRight' && !isLast) onNavigate(index + 1)

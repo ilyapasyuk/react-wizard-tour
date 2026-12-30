@@ -57,6 +57,23 @@ describe('Wizard', () => {
     expect(screen.getByText('1 of 3')).toBeInTheDocument()
   })
 
+  it('ignores ordinary target clicks and does not advance twice on Next inside a target', async () => {
+    const onStepChange = vi.fn()
+    const { user } = renderTour({
+      steps: [
+        { target: '#one', title: 'First' },
+        { target: 'body', title: 'Second', advanceOn: 'click' },
+        { target: '#three', title: 'Third' },
+      ],
+      onStepChange,
+    })
+    await user.click(button('one'))
+    expect(onStepChange).not.toHaveBeenCalled()
+    await user.click(button('Next'))
+    await user.click(button('Next'))
+    expect(onStepChange.mock.calls).toEqual([[1], [2]])
+  })
+
   it('walks forward and back through the steps', async () => {
     const onStepChange = vi.fn()
     const { user } = renderTour({ onStepChange })

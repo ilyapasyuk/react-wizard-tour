@@ -18,7 +18,8 @@ const steps: WizardStep[] = [
   {
     target: '#demo-new',
     title: 'Start a project',
-    description: 'Create a project in one click. Templates come later.',
+    description: 'Click New project to continue the tour.',
+    advanceOn: 'click',
     placement: 'bottom',
   },
   {
