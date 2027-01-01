@@ -63,6 +63,32 @@ const [open, setOpen] = useState(false)
 
 `onOpenChange(false, reason)` reports why the tour closed: `'close'`, `'escape'` or `'finish'`. Use `'finish'` to remember that the user completed it.
 
+### Analytics: track step views and drop-off
+
+Pair `onStepView` with `onOpenChange` to measure how long users spend on each step and where they drop off:
+
+```tsx
+const currentStep = useRef(0)
+
+<Wizard
+  steps={steps}
+  open={open}
+  onStepView={(step, { msOnPrevious }) => {
+    currentStep.current = step
+    analytics.track('tour_step_viewed', { step, msOnPrevious })
+  }}
+  onOpenChange={(nextOpen, reason) => {
+    setOpen(nextOpen)
+    if (!nextOpen) {
+      analytics.track(reason === 'finish' ? 'tour_completed' : 'tour_dismissed', {
+        step: currentStep.current,
+        reason,
+      })
+    }
+  }}
+/>
+```
+
 ## Props
 
 | Prop             | Type                                            | Default |
@@ -74,6 +100,7 @@ const [open, setOpen] = useState(false)
 | `step`           | `number` — controlled zero-based step           |         |
 | `defaultStep`    | `number` — initial step, uncontrolled           | `0`     |
 | `onStepChange`   | `(step: number) => void`                        |         |
+| `onStepView`     | `(step: number, info: { msOnPrevious }) => void` |         |
 | `labels`         | `{ prev, next, finish, close, counter }`        | English |
 | `spotlight`      | `boolean` — dim the page and outline the target | `true`  |
 | `scrollToTarget` | `boolean` — scroll each target into view        | `true`  |
