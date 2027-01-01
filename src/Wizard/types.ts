@@ -20,6 +20,12 @@ export interface WizardStep {
 /** Why the tour closed. */
 export type WizardCloseReason = 'close' | 'escape' | 'finish'
 
+/** Timing information passed to `onStepView`. */
+export interface WizardStepViewInfo {
+  /** Milliseconds spent on the previous step, or `0` for the first step shown after opening. */
+  msOnPrevious: number
+}
+
 export interface WizardLabels {
   prev?: ReactNode
   next?: ReactNode
@@ -43,6 +49,8 @@ export interface WizardProps {
   /** Initial step when uncontrolled. Default: `0`. */
   defaultStep?: number
   onStepChange?: (step: number) => void
+  /** Called when a step becomes visible, with time spent on the previous step. */
+  onStepView?: (step: number, info: WizardStepViewInfo) => void
 
   labels?: WizardLabels
   /** Dim the page and outline the target. Clicks still reach the page. Default: `true`. */

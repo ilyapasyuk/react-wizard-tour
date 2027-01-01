@@ -296,4 +296,77 @@ describe('Wizard', () => {
     act(() => rerender(<Wizard steps={steps.slice(0, 1)} defaultStep={2} />))
     expect(dialog()).toHaveAccessibleName('First')
   })
+
+  describe('onStepView analytics', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+      vi.useRealTimers()
+    })
+
+    it('reports initial step with 0ms and elapsed time across step navigation', async () => {
+      let now = 1000
+      vi.spyOn(performance, 'now').mockImplementation(() => now)
+      const onStepView = vi.fn()
+      const { user } = renderTour({ onStepView })
+
+      expect(onStepView).toHaveBeenCalledTimes(1)
+      expect(onStepView).toHaveBeenLastCalledWith(0, { msOnPrevious: 0 })
+
+      now += 1250.4
+      await user.keyboard('{ArrowRight}')
+      expect(onStepView).toHaveBeenCalledTimes(2)
+      expect(onStepView).toHaveBeenLastCalledWith(1, { msOnPrevious: 1250 })
+
+      now += 800.6
+      await user.click(button('Next'))
+      expect(onStepView).toHaveBeenCalledTimes(3)
+      expect(onStepView).toHaveBeenLastCalledWith(2, { msOnPrevious: 801 })
+
+      now += 450
+      await user.click(button('Back'))
+      expect(onStepView).toHaveBeenCalledTimes(4)
+      expect(onStepView).toHaveBeenLastCalledWith(1, { msOnPrevious: 450 })
+    })
+
+    it('does not fire while closed or empty and resets timing on reopen', () => {
+      vi.useFakeTimers()
+      const onStepView = vi.fn()
+      const { rerender } = render(<Wizard steps={steps} open={false} onStepView={onStepView} />)
+      vi.advanceTimersByTime(5000)
+      expect(onStepView).not.toHaveBeenCalled()
+
+      rerender(<Wizard steps={steps} open={true} onStepView={onStepView} />)
+      expect(onStepView).toHaveBeenCalledTimes(1)
+      expect(onStepView).toHaveBeenLastCalledWith(0, { msOnPrevious: 0 })
+
+      vi.advanceTimersByTime(1500)
+      rerender(<Wizard steps={steps} open={false} onStepView={onStepView} />)
+      vi.advanceTimersByTime(10_000)
+      rerender(<Wizard steps={steps} open={true} onStepView={onStepView} />)
+      expect(onStepView).toHaveBeenCalledTimes(2)
+      expect(onStepView).toHaveBeenLastCalledWith(0, { msOnPrevious: 0 })
+
+      rerender(<Wizard steps={[]} open={true} onStepView={onStepView} />)
+      expect(onStepView).toHaveBeenCalledTimes(2)
+    })
+
+    it('tracks controlled step changes and ignores unrelated re-renders', () => {
+      vi.useFakeTimers()
+      const firstCb = vi.fn()
+      const secondCb = vi.fn()
+      const { rerender } = render(<Wizard steps={steps} step={0} onStepView={firstCb} />)
+      expect(firstCb).toHaveBeenCalledTimes(1)
+      expect(firstCb).toHaveBeenLastCalledWith(0, { msOnPrevious: 0 })
+
+      vi.advanceTimersByTime(400)
+      rerender(<Wizard steps={steps} step={0} className="updated" onStepView={secondCb} />)
+      expect(firstCb).toHaveBeenCalledTimes(1)
+      expect(secondCb).not.toHaveBeenCalled()
+
+      vi.advanceTimersByTime(600)
+      rerender(<Wizard steps={steps} step={2} className="updated" onStepView={secondCb} />)
+      expect(secondCb).toHaveBeenCalledTimes(1)
+      expect(secondCb).toHaveBeenLastCalledWith(2, { msOnPrevious: 1000 })
+    })
+  })
 })

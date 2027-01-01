@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Card } from './Card.js'
 import { clampStep } from './steps.js'
@@ -12,6 +12,7 @@ export function Wizard({
   step: stepProp,
   defaultStep = 0,
   onStepChange,
+  onStepView,
   labels,
   spotlight = true,
   scrollToTarget = true,
@@ -22,8 +23,25 @@ export function Wizard({
   const open = openProp ?? openState
   const index = clampStep(stepProp ?? stepState, steps.length)
   const step = steps[index]
+  const visible = open && step !== undefined
 
-  if (!open || !step) {
+  const onStepViewRef = useRef(onStepView)
+  onStepViewRef.current = onStepView
+  const enteredAtRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (!visible) {
+      enteredAtRef.current = null
+      return
+    }
+    const now = performance.now()
+    const msOnPrevious =
+      enteredAtRef.current === null ? 0 : Math.max(0, Math.round(now - enteredAtRef.current))
+    enteredAtRef.current = now
+    onStepViewRef.current?.(index, { msOnPrevious })
+  }, [visible, index])
+
+  if (!visible) {
     return null
   }
 
